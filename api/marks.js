@@ -22,6 +22,20 @@ export default async function handler(req, res) {
       const me = key(req.query.name);
       if (!me) return res.status(400).json({ error: 'Enter a name.' });
       const admin = me === ADMIN;
+      // Who has the page open: each open page checks in about once a minute.
+      if (req.query.here === '1' && !admin) {
+        const nm = String(req.query.name).trim().slice(0, 40).replace(/[^A-Za-z0-9 .'-]/g, '');
+        await put(`presence/${me}.json`, JSON.stringify({ name: nm }), { access: 'public', contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      }
+      let here;
+      if (admin) {
+        const ps = await allBlobs('presence/');
+        here = await Promise.all(ps.map(async b => {
+          let name = b.pathname.slice(9, -5);
+          try { name = (await (await fetch(b.url + '?t=' + new Date(b.uploadedAt).getTime(), { cache: 'no-store' })).json()).name || name; } catch {}
+          return { name, t: new Date(b.uploadedAt).getTime() };
+        }));
+      }
       const latest = {};
       for (const b of await allBlobs('marks/')) {
         const [, k, f] = b.pathname.split('/'); const ts = parseInt(f, 10);
@@ -36,7 +50,7 @@ export default async function handler(req, res) {
         const id = k === me ? 'me' : admin ? k : 'r' + (++i);
         all[id] = { who: (admin || k === me) ? d.name : null, m: d.m || {}, ...(admin ? { log: d.log || [] } : {}) };
       }
-      return res.status(200).json({ admin, all });
+      return res.status(200).json({ admin, all, ...(admin ? { here, now: Date.now() } : {}) });
     }
     if (req.method === 'POST') {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : (req.body || {});

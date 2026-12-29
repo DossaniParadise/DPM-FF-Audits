@@ -32,6 +32,8 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #who{font-size:16px;color:var(--mute)}
 #who input{font-size:18px;min-height:44px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:11em}
+#here{font-size:16px;margin-top:4px}#here .past{color:var(--mute)}
+#here .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:6px}
 #count{font-size:16px;color:var(--mute);margin-top:6px}
 </style>
 <header class="top"><div class="wrap">
@@ -47,6 +49,7 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
     <button class="chip" data-v="note" aria-pressed="false" type="button">Comments</button>
   </div>
   <div id="count" aria-live="polite"></div>
+  <div id="here" hidden></div>
 </div></header>
 
 <style>
@@ -93,6 +96,7 @@ nav em{font-style:normal;color:var(--mute)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}nav{display:none}}
 .form{margin-bottom:30px;border:1px solid var(--line);border-radius:12px;overflow:clip}
 .fh{padding:14px 18px;background:var(--ink);color:var(--bg);position:sticky;top:var(--hh,140px);z-index:3}
+.fh .cnt{display:inline-block;vertical-align:middle;font-size:16px;font-weight:600;padding:2px 10px;border-radius:99px;background:color-mix(in srgb,var(--bg) 18%,transparent);white-space:nowrap}
 .fh h2{font-size:clamp(24px,3vw,32px)}
 .fh p{margin:4px 0 0;font-size:16px;opacity:.8}
 .sec{padding:11px 20px;font-size:19px;font-weight:600;background:var(--soft);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -156,6 +160,8 @@ nav em{font-style:normal;color:var(--mute)}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none;font-size:16px;min-height:40px;padding:4px 13px}
   #count{display:none}
+  #here{font-size:14px}
+  .fh .cnt{font-size:13px}
   .hero{padding-top:16px;gap:16px}
   .hero h1{font-size:30px}
   .how{font-size:16px}
@@ -233,10 +239,12 @@ async function save(id,m){
   All.me={...(All.me||{}),who:myName,m:Mine};
   return post();
 }
+let pulls=0;
 async function pull(first){
-  const r=await fetch(API+'?name='+encodeURIComponent(myName),{cache:'no-store'});
+  const here=document.visibilityState==='visible'&&(pulls++%4===0);
+  const r=await fetch(API+'?name='+encodeURIComponent(myName)+(here?'&here=1':''),{cache:'no-store'});
   if(!r.ok)throw 0;
-  const d=await r.json();admin=!!d.admin;
+  const d=await r.json();admin=!!d.admin;if(admin)online(d.here||[],d.now||Date.now());
   const typing=document.activeElement?.tagName==='TEXTAREA';
   const before=JSON.stringify(All);
   All=d.all||{};
@@ -283,6 +291,12 @@ function qhtml(f,r){
   </div>
   ${others||hist?`<div class="others">${others}${hist}</div>`:''}</div></div>`;
 }
+function online(list,now){
+  const live=list.filter(x=>now-x.t<150000).sort((a,b)=>a.name.localeCompare(b.name));
+  const past=list.filter(x=>now-x.t>=150000).sort((a,b)=>b.t-a.t).slice(0,8);
+  $('here').hidden=false;
+  $('here').innerHTML=`<span class="dot"></span><b>On the page now:</b> ${live.length?live.map(x=>esc(x.name)).join(', '):'nobody else'}${past.length?` <span class="past">· Earlier: ${past.map(x=>`${esc(x.name)} (${when(x.t)})`).join(', ')}</span>`:''}`;
+}
 function when(t){try{return new Date(t).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return ''}}
 function hl(t){const e=esc(t);if(!term)return e;const r=new RegExp('('+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');return e.replace(r,'<mark>$1</mark>')}
 function pass(r){
@@ -311,7 +325,7 @@ function render(){
     tq+=n;tf++;
     const total=f.secs.reduce((a,s)=>a+s.q.length,0);
     const rem=(!term&&flt==='all'&&f.removed?.length)?`<details class="rem"><summary>${f.removed.length} repeat${f.removed.length===1?'':'s'} folded into other questions</summary><ul>${f.removed.map(([q,to])=>`<li>${esc(q)} <span>→ ${esc(to)}</span></li>`).join('')}</ul></details>`:'';
-    html+=`<article class="form" id="f-${f.slug}"><div class="fh"><h2>${esc(f.name)}</h2><p class="focus">${esc(f.focus)}</p><p>${total} questions · header: ${esc(f.info.join(', '))}</p></div>${body}${rem}</article>`;
+    html+=`<article class="form" id="f-${f.slug}"><div class="fh"><h2>${esc(f.name)} <span class="cnt">${total} questions</span></h2><p class="focus">${esc(f.focus)}</p><p>${total} questions · header: ${esc(f.info.join(', '))}</p></div>${body}${rem}</article>`;
   }
   $('list').innerHTML=html||'<p class="empty">No questions match.</p>';
   $('count').textContent=`${tq} question${tq===1?'':'s'} in ${tf} form${tf===1?'':'s'}`;
