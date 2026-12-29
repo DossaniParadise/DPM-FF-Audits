@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DPM FF Audits</title>
+<meta name="claude:search" content="A review page for nine restaurant audit forms: every question listed by form and section, searchable, with a control on each question to keep it, delete it or move it to another form, and a comment box. Reviewers' marks show beside each question. Looks like an annotated checklist with a progress bar per form; a form review or question triage board.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b1);--line:light-dark(#e3e5ea,#262b35);--soft:light-dark(#f4f5f7,#171b22);--blue:light-dark(#0b4f8a,#6fb3ff);--bluebg:light-dark(#e6eef7,#131f2e);--red:light-dark(#c1121f,#ff6b6b);--redbg:light-dark(#fbe9ea,#2a1517);--amber:light-dark(#8a5a00,#f3c15a);--amberbg:light-dark(#fff3d6,#2b2310);--green:light-dark(#1d6b3a,#6fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:140px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+mark{background:var(--amberbg);color:inherit;border-radius:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(16px,4vw);padding-right:max(16px,4vw)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:12px;padding-bottom:10px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#q{flex:1 1 240px;font-size:17px;min-height:46px;padding:9px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:9px}
+.chip{min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:99px;background:var(--soft);cursor:pointer;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#who{font-size:14px;color:var(--mute)}
+#who input{font-size:16px;min-height:40px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:11em}
+#count{font-size:14px;color:var(--mute);margin-top:6px}
+</style>
+<header class="top"><div class="wrap">
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search every question" aria-label="Search all questions" autocomplete="off">
+    <span id="who">Loading reviewer…</span>
+  </div>
+  <div class="chips" id="flt">
+    <button class="chip" data-v="all" aria-pressed="true" type="button">All</button>
+    <button class="chip" data-v="todo" aria-pressed="false" type="button">Not marked by me</button>
+    <button class="chip" data-v="marked" aria-pressed="false" type="button">Marked by anyone</button>
+    <button class="chip" data-v="delete" aria-pressed="false" type="button">Delete</button>
+    <button class="chip" data-v="move" aria-pressed="false" type="button">Move</button>
+    <button class="chip" data-v="note" aria-pressed="false" type="button">Comments</button>
+    <button class="chip" data-v="dup" aria-pressed="false" type="button">Possible duplicates</button>
+  </div>
+  <div id="count" aria-live="polite"></div>
+</div></header>
+
+<style>
+.hero{padding-top:26px;padding-bottom:6px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+.hero h1{font-size:clamp(32px,4.6vw,48px)}
+.hero p{color:var(--mute);margin:10px 0 0;max-width:60ch}
+.how{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:6px;font-size:15px}
+.how b{display:inline-block;min-width:4.6em;padding:1px 8px;border-radius:6px;text-align:center;font-weight:600;margin-right:6px}
+.how .k{background:var(--soft)}.how .d{background:var(--redbg);color:var(--red)}.how .m{background:var(--bluebg);color:var(--blue)}.how .c{background:var(--amberbg);color:var(--amber)}
+.prog{display:grid;gap:6px}
+.prow{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr) 5.5em;gap:10px;align-items:center;text-decoration:none;color:inherit;padding:6px 8px;border-radius:8px}
+.prow:hover{background:var(--soft)}
+.prow span{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trk{display:flex;height:16px;border-radius:4px;background:var(--line);overflow:hidden}
+.trk i{display:block;height:100%}
+.prow em{font-style:normal;font-size:13px;color:var(--mute);text-align:right}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px}
+@media(max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap hero">
+  <div>
+    <h1>DPM FF Audits: question review</h1>
+    <p>Nine fast food audit forms, 319 questions, duplicates already merged. Read through and mark anything that should change. Everyone's marks show on the question, with their name.</p>
+    <ul class="how">
+      <li><b class="k">Keep</b>The question stays where it is.</li>
+      <li><b class="d">Delete</b>Take it out.</li>
+      <li><b class="m">Move</b>Pick the form it belongs in.</li>
+      <li><b class="c">Comment</b>Reword it, change the answer type, or anything else.</li>
+    </ul>
+  </div>
+  <div>
+    <div class="prog" id="prog"></div>
+    <div class="legend"><span><i style="background:var(--green)"></i>Keep</span><span><i style="background:var(--red)"></i>Delete</span><span><i style="background:var(--blue)"></i>Move</span><span><i style="background:var(--line)"></i>Not reviewed</span></div>
+  </div>
+</section>
+
+<style>
+.main{display:grid;grid-template-columns:14rem minmax(0,1fr);gap:26px;padding-top:18px;padding-bottom:60px}
+nav{position:sticky;top:140px;align-self:start;max-height:calc(100vh - 160px);overflow:auto;font-size:14px}
+nav a{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:6px;color:inherit;text-decoration:none}
+nav a:hover{background:var(--soft)}
+nav a.off{opacity:.35}
+nav em{font-style:normal;color:var(--mute)}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}nav{display:none}}
+.form{margin-bottom:30px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.fh{padding:16px 18px;background:var(--ink);color:var(--bg)}
+.fh h2{font-size:clamp(21px,2.6vw,27px)}
+.fh p{margin:4px 0 0;font-size:14px;opacity:.8}
+.sec{padding:9px 18px;font-size:15px;font-weight:600;background:var(--soft);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sec small{font-weight:400;color:var(--mute);font-size:13px}
+.q{padding:12px 18px;border-top:1px solid var(--line);display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px}
+.q.is-delete .qt{text-decoration:line-through;color:var(--mute)}
+.ic{width:24px;height:24px;border-radius:6px;display:grid;place-items:center;background:var(--soft);color:var(--mute);margin-top:1px}
+.ic svg,.att svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.k-c .ic,.k-m .ic{background:var(--bluebg);color:var(--blue)}
+.k-p .ic{background:var(--redbg);color:var(--red)}
+.k-s .ic,.k-num .ic{background:var(--amberbg);color:var(--amber)}
+.qt{font-size:16px}
+.sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;font-size:13px;color:var(--mute);align-items:center}
+.att{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:99px;background:var(--soft)}
+.tag{padding:1px 8px;border-radius:5px;background:var(--soft)}
+.tag.warn{background:var(--amberbg);color:var(--amber);font-weight:600}
+.sub a{color:inherit}
+.ans{margin-top:5px;font-size:14px}
+.ans b{color:var(--blue)}
+.ans span{color:var(--mute)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;align-items:center}
+.ctl button,.ctl select{min-height:36px;padding:3px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:14px}
+.ctl select{max-width:100%}
+.ctl button[aria-pressed=true].bk{background:var(--green);color:#fff;border-color:var(--green)}
+.ctl button[aria-pressed=true].bd{background:var(--red);color:#fff;border-color:var(--red)}
+.ctl select.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ctl button.bc[aria-pressed=true]{background:var(--amberbg);border-color:var(--amber)}
+.ctl textarea{flex:1 1 100%;min-height:64px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.ctl .saved{font-size:13px;color:var(--mute)}
+.others{margin-top:8px;display:grid;gap:4px}
+.om{font-size:14px;padding:4px 10px;border-radius:8px;background:var(--soft)}
+.om b{font-weight:600}
+.om .d{color:var(--red)}.om .m{color:var(--blue)}.om .k{color:var(--green)}
+.empty{padding:40px 0;color:var(--mute);font-size:18px}
+.foot{color:var(--mute);font-size:13px;padding-bottom:40px}
+.foot button{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer;font-size:14px;margin-right:8px}
+</style>
+<div class="wrap main">
+  <nav id="nav" aria-label="Forms"></nav>
+  <main id="list"><p class="empty">Loading the questions…</p></main>
+</div>
+<div class="wrap foot">
+  <p><button type="button" id="copy">Copy all marks</button><span id="copied"></span></p>
+  <p id="mode"></p>
+  <p>Questions merged Dec 29, 2026 from Bert's 14 forms and our CrunchTime forms. "Possible duplicate" and "Also in" are found by similar wording, so check before deleting either one.</p>
+</div>
+
+<script>
+{
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IC={c:'<path d="m4 12 5 5L20 6"/>',p:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>',t:'<path d="M4 6h16M4 11h16M4 16h10"/>',s:'<path d="M5 19V11M12 19V5M19 19v-6"/>','#':'<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>',m:'<circle cx="7" cy="8" r="2"/><circle cx="7" cy="16" r="2"/><path d="M12 8h8M12 16h8"/>',n:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
+const KN={c:'Yes/No',p:'Photo',t:'Text',s:'Score',m:'Multiple choice','#':'Number',n:'Instruction'};
+const $=id=>document.getElementById(id);
+let F=[],Q={},db=null,user=null,me=null,names={},All={},Mine={},flt='all',term='';
+const LS='dpmffaudits.marks.v1';
+
+/* ---- storage: shared on claude.ai, this browser elsewhere ---- */
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return {}}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(Mine))}catch{}}
+async function save(id,m){
+  const clean=m&&(m.a||m.n)?{a:m.a||'',to:m.to||'',n:m.n||'',t:Date.now()}:null;
+  if(clean)Mine[id]=clean;else delete Mine[id];
+  if(me)All[me]={...(All[me]||{}),m:{...Mine}};
+  if(db&&me){
+    const ref=db.doc('marks/'+me);
+    try{await ref.set({m:Mine});return true}catch(e){status('Could not save that mark. Check you have Contributor access, then try again.');return false}
+  }
+  lsSave();return true;
+}
+function status(t){$('mode').textContent=t}
+
+/* ---- render ---- */
+function marksFor(id){
+  const out=[];
+  for(const [uid,d] of Object.entries(All)){const m=d.m?.[id];if(m&&(m.a||m.n))out.push([uid,m])}
+  return out;
+}
+const formName=s=>F.find(f=>f.slug===s)?.name||s;
+function moveOpts(cur,sel){return `<option value="">Move to…</option>`+F.filter(f=>f.slug!==cur).map(f=>`<option value="${f.slug}"${sel===f.slug?' selected':''}>${esc(f.name)}</option>`).join('')}
+function qhtml(f,r){
+  const m=Mine[r.id]||{};
+  const k=r.k==='#'?'num':r.k;
+  const att=[...new Set(r.att||[])].map(a=>`<span class="att"><svg viewBox="0 0 24 24">${IC[a]}</svg>${a==='p'?'Photo':'Notes box'}</span>`).join('');
+  const tags=(r.req?'<span class="tag">Required</span>':'')+(r.flag?`<span class="tag warn">${esc(r.flag)}</span>`:'')
+    +(r.dup?`<span class="tag warn">Possible duplicate of ${r.dup.map(d=>`<a href="#${d}">${esc((Q[d]?.q||d).slice(0,60))}${(Q[d]?.q||'').length>60?'…':''}</a>`).join(', ')}</span>`:'')
+    +(r.also?`<span class="tag">Also in ${r.also.map(s=>`<a href="#f-${s}">${esc(formName(s))}</a>`).join(', ')}</span>`:'');
+  const others=marksFor(r.id).filter(([u])=>u!==me).map(([u,o])=>`<div class="om"><b>${esc(names[u]||'Someone')}</b>: ${o.a==='delete'?'<span class="d">Delete</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
+  return `<div class="q k-${k}${m.a==='delete'?' is-delete':''}" id="${r.id}" data-id="${r.id}" data-f="${f.slug}">
+  <span class="ic" title="${KN[r.k]}"><svg viewBox="0 0 24 24">${IC[r.k]}</svg></span>
+  <div><div class="qt">${hl(r.q)}</div>
+  ${r.opt?`<div class="sub">Choices: ${hl(r.opt)}</div>`:''}
+  ${r.ans?`<div class="ans"><b>Answer:</b> ${hl(r.ans)}${r.note?` <span>${esc(r.note)}</span>`:''}</div>`:''}
+  ${(att||tags)?`<div class="sub">${att}${tags}</div>`:''}
+  <div class="ctl">
+    <button type="button" class="bk" data-a="keep" aria-pressed="${m.a==='keep'}">Keep</button>
+    <button type="button" class="bd" data-a="delete" aria-pressed="${m.a==='delete'}">Delete</button>
+    <select aria-label="Move this question to another form" class="${m.a==='move'?'on':''}">${moveOpts(f.slug,m.a==='move'?m.to:'')}</select>
+    <button type="button" class="bc" data-a="note" aria-pressed="${!!m.n}">${m.n?'Edit comment':'Comment'}</button>
+    ${m.n?'':''}<textarea aria-label="Comment" placeholder="Reword, change the answer type, merge with another question…" ${m.n?'':'hidden'}>${esc(m.n||'')}</textarea>
+    <span class="saved"></span>
+  </div>
+  ${others?`<div class="others">${others}</div>`:''}</div></div>`;
+}
+function hl(t){const e=esc(t);if(!term)return e;const r=new RegExp('('+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');return e.replace(r,'<mark>$1</mark>')}
+function pass(r){
+  if(term&&!(r.q.toLowerCase().includes(term)||(r.opt||'').toLowerCase().includes(term)||(r.ans||'').toLowerCase().includes(term)))return false;
+  const ms=marksFor(r.id).map(x=>x[1]);
+  switch(flt){
+    case 'todo':return !Mine[r.id]?.a;
+    case 'marked':return ms.length>0;
+    case 'delete':return ms.some(m=>m.a==='delete');
+    case 'move':return ms.some(m=>m.a==='move');
+    case 'note':return ms.some(m=>m.n);
+    case 'dup':return !!r.dup;
+  }
+  return true;
+}
+function render(){
+  let html='',tq=0,tf=0;const nc={};
+  for(const f of F){
+    let body='',n=0;
+    for(const s of f.secs){
+      const rows=s.q.filter(pass);
+      if(!rows.length)continue;
+      n+=rows.length;
+      body+=`<div class="sec"><span>${esc(s.t)}</span>${s.n?'<small>Ends with a notes and photos box</small>':''}</div>`+rows.map(r=>qhtml(f,r)).join('');
+    }
+    nc[f.slug]=n;
+    if(!n)continue;
+    tq+=n;tf++;
+    const total=f.secs.reduce((a,s)=>a+s.q.length,0);
+    html+=`<article class="form" id="f-${f.slug}"><div class="fh"><h2>${esc(f.name)}</h2><p>${total} questions${f.info.length?' · starts with '+esc(f.info.map(x=>/email/i.test(x)?'Emails to send it to':x).join(', ')):''}</p></div>${body}</article>`;
+  }
+  $('list').innerHTML=html||'<p class="empty">No questions match.</p>';
+  $('count').textContent=`${tq} question${tq===1?'':'s'} in ${tf} form${tf===1?'':'s'}`;
+  $('nav').innerHTML=F.map(f=>`<a href="#f-${f.slug}" class="${nc[f.slug]?'':'off'}"><span>${esc(f.name.replace('**DPM - ',''))}</span><em>${nc[f.slug]}</em></a>`).join('');
+  prog();
+}
+function prog(){
+  $('prog').innerHTML=F.map(f=>{
+    const ids=f.secs.flatMap(s=>s.q.map(r=>r.id));const c={keep:0,delete:0,move:0};
+    for(const id of ids){const ms=marksFor(id).map(x=>x[1]);const a=ms.find(m=>m.a==='delete')?'delete':ms.find(m=>m.a==='move')?'move':ms.find(m=>m.a==='keep')?'keep':'';if(a)c[a]++}
+    const t=ids.length,done=c.keep+c.delete+c.move;
+    return `<a class="prow" href="#f-${f.slug}"><span>${esc(f.name.replace('**DPM - ',''))}</span><div class="trk" role="img" aria-label="${done} of ${t} reviewed"><i style="width:${c.keep/t*100}%;background:var(--green)"></i><i style="width:${c.delete/t*100}%;background:var(--red)"></i><i style="width:${c.move/t*100}%;background:var(--blue)"></i></div><em>${done}/${t}</em></a>`;
+  }).join('');
+}
+function patch(id){
+  const el=document.getElementById(id);if(!el)return;
+  const r=Q[id],f=F.find(x=>x.slug===el.dataset.f);
+  const focused=el.contains(document.activeElement)&&document.activeElement.tagName==='TEXTAREA';
+  if(focused)return;
+  el.outerHTML=qhtml(f,r);
+}
+
+/* ---- events ---- */
+$('list').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const q=b.closest('.q'),id=q.dataset.id,cur={...(Mine[id]||{})};
+  if(b.dataset.a==='note'){const ta=q.querySelector('textarea');ta.hidden=false;ta.focus();return}
+  cur.a=cur.a===b.dataset.a?'':b.dataset.a;cur.to='';
+  await save(id,cur);patch(id);prog();
+});
+$('list').addEventListener('change',async e=>{
+  if(e.target.tagName!=='SELECT')return;
+  const q=e.target.closest('.q'),id=q.dataset.id,cur={...(Mine[id]||{})};
+  const v=e.target.value;cur.a=v?'move':'';cur.to=v;
+  await save(id,cur);patch(id);prog();
+});
+$('list').addEventListener('focusout',async e=>{
+  if(e.target.tagName!=='TEXTAREA')return;
+  const q=e.target.closest('.q'),id=q.dataset.id,cur={...(Mine[id]||{})};
+  const v=e.target.value.trim();if(v===(cur.n||''))return;
+  cur.n=v;const ok=await save(id,cur);
+  const s=q.querySelector('.saved');if(s)s.textContent=ok?'Saved':'';
+  setTimeout(()=>patch(id),900);
+});
+let tm;$('q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{term=e.target.value.trim().toLowerCase();render()},140)});
+document.querySelectorAll('#flt .chip').forEach(b=>b.addEventListener('click',()=>{flt=b.dataset.v;document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
+$('copy').addEventListener('click',async()=>{
+  const lines=['Form\tQuestion\tWho\tMark\tMove to\tComment'];
+  for(const f of F)for(const s of f.secs)for(const r of s.q)for(const [u,m] of marksFor(r.id))
+    lines.push([f.name,r.q,names[u]||(u===me?'Me':'Someone'),m.a,m.to?formName(m.to):'',m.n||''].map(x=>String(x).replace(/\s+/g,' ')).join('\t'));
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent=` Copied ${lines.length-1} marks. Paste into Excel, Teams or an email.`}catch{$('copied').textContent=' Copy did not work in this browser.'}
+});
+
+/* ---- boot ---- */
+fetch('forms.json').then(r=>r.json()).then(d=>{
+  F=d;for(const f of F)for(const s of f.secs)for(const r of s.q)Q[r.id]=r;
+  Mine=lsLoad();All={local:{m:Mine}};me='local';names.local='You';
+  render();
+  if(location.hash){const el=document.getElementById(location.hash.slice(1));el&&el.scrollIntoView()}
+  connect();
+}).catch(()=>{$('list').innerHTML='<p class="empty">The questions did not load. Reload the page.</p>'});
+
+function offline(){
+  $('who').innerHTML='Marks save in this browser only. Your name: <input id="nm" type="text" autocomplete="name">';
+  const nm=$('nm');try{nm.value=localStorage.getItem(LS+'.name')||''}catch{}
+  names.local=nm.value||'You';
+  nm.addEventListener('change',()=>{names.local=nm.value||'You';try{localStorage.setItem(LS+'.name',nm.value)}catch{}});
+  status('This copy saves marks in your browser. Use "Copy all marks" and send the list back.');
+}
+async function connect(){
+  if(!window.claude?.use){offline();return}
+  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+  if(!d||!u){offline();return}
+  const id=await u.id();
+  if(!id){offline();return}
+  db=d;user=u;
+  const local=Mine;me=id;Mine={};All={};
+  const p=await u.me();names[id]=p.name||'You';
+  $('who').textContent='Marking as '+(p.name||'you')+' · everyone sees your marks';
+  status('Marks are shared live with everyone who has this page.');
+  const t=setTimeout(()=>status('Shared marks can’t be reached yet. Your marks will show once they load.'),10000);
+  db.collection('marks').onSnapshot(async snap=>{
+    if(!snap.metadata.fromCache)clearTimeout(t);
+    const before=JSON.stringify(All);All={};
+    for(const doc of snap.docs){const v=doc.data();All[doc.id]={m:{...(v?.m||{})}}}
+    Mine={...(All[me]?.m||{})};
+    if(!snap.metadata.fromCache&&!Object.keys(Mine).length&&Object.keys(local).length){Mine={...local};All[me]={m:Mine};try{await db.doc('marks/'+me).set({m:Mine})}catch{}}
+    const ids=Object.keys(All).filter(x=>x!==me);
+    if(ids.length){const ps=await u.profiles(ids);for(const x of ids)names[x]=ps[x]?.name||'Someone'}
+    if(JSON.stringify(All)!==before){
+      if(document.activeElement?.tagName==='TEXTAREA'){prog();for(const id of Object.keys(Q))if(!document.getElementById(id)?.contains(document.activeElement))patch(id)}else render();
+    }
+  },()=>{clearTimeout(t);status('Shared marks stopped updating. Reload to see the latest.')});
+}
+}
+</script>
+</body>
+</html>
