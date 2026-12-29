@@ -2,7 +2,7 @@
 
 A review page for the nine `**DPM` fast food audit forms before they are built in CrunchTime (Ops Execution, formerly Zenput).
 
-The questions come from Bert's Ampler forms and our existing CrunchTime forms, merged so each question appears once. Reviewers go through every question and mark it **Keep**, **Delete** or **Move** (to another `**DPM` form), and can add a comment.
+These are the final drafts. Each form has one focus and no question appears in two forms. Everything stays as written unless a reviewer asks for a change: **Remove** a question, **Move** it to another `**DPM` form, or **Comment** (reword it, change the answer type, anything else). Repeats that were folded into another form are listed at the end of each form.
 
 ## Files
 
@@ -16,12 +16,14 @@ The questions come from Bert's Ampler forms and our existing CrunchTime forms, m
 
 ## The nine forms
 
-1. **DPM - Cash Audit
-2. **DPM - Late Nite Visit
-3. **DPM - Broiler & PHU Check
-4. **DPM - Deep Dive Travel Path
-5. **DPM - Exterior Check
-6. **DPM - Fryer & Shortening
-7. **DPM - Labor Visit
-8. **DPM - Brand Standards Visit
-9. **DPM - MIT Exam
+| Form | Focus |
+| --- | --- |
+| **DPM - Cash Audit | The safe, deposits, drawers, shortages and voids |
+| **DPM - Late Nite Visit | Late at night: open, lit, stocked and serving orders correctly |
+| **DPM - Broiler & PHU Check | Broiler condition, monthly cold and hot checks, PHU cleanliness |
+| **DPM - Deep Dive Travel Path | Inside the restaurant: front counter, guest service, dining room, restrooms, kitchen |
+| **DPM - Exterior Check | Everything outside: lot, landscaping, entrance, drive-thru, trash, dumpster |
+| **DPM - Fryer & Shortening | Oil quality, filtering and fry station procedures |
+| **DPM - Labor Visit | Staffing, positioning, training and hours |
+| **DPM - Brand Standards Visit | Uniforms and personal appearance |
+| **DPM - MIT Exam | Knowledge test and practical for Managers in Training |

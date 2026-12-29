@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DPM FF Audits</title>
-<meta name="claude:search" content="A review page for nine restaurant audit forms: every question listed by form and section, searchable, with a control on each question to keep it, delete it or move it to another form, and a comment box. Reviewers' marks show beside each question. Looks like an annotated checklist with a progress bar per form; a form review or question triage board.">
+<meta name="claude:search" content="Final drafts of nine restaurant audit forms, each with one focus, listed by section and searchable. Reviewers can ask to remove a question, move it to another form, or comment, and everyone's requests show beside the question. Looks like an annotated checklist with a card per form; a form review or change request board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
@@ -41,12 +41,10 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
   </div>
   <div class="chips" id="flt">
     <button class="chip" data-v="all" aria-pressed="true" type="button">All</button>
-    <button class="chip" data-v="todo" aria-pressed="false" type="button">Not marked by me</button>
-    <button class="chip" data-v="marked" aria-pressed="false" type="button">Marked by anyone</button>
-    <button class="chip" data-v="delete" aria-pressed="false" type="button">Delete</button>
+    <button class="chip" data-v="marked" aria-pressed="false" type="button">Has a change request</button>
+    <button class="chip" data-v="delete" aria-pressed="false" type="button">Remove</button>
     <button class="chip" data-v="move" aria-pressed="false" type="button">Move</button>
     <button class="chip" data-v="note" aria-pressed="false" type="button">Comments</button>
-    <button class="chip" data-v="dup" aria-pressed="false" type="button">Possible duplicates</button>
   </div>
   <div id="count" aria-live="polite"></div>
 </div></header>
@@ -71,18 +69,17 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
 </style>
 <section class="wrap hero">
   <div>
-    <h1>DPM FF Audits: question review</h1>
-    <p>Nine fast food audit forms, 319 questions, duplicates already merged. Read through and mark anything that should change. Everyone's marks show on the question, with their name.</p>
+    <h1>DPM FF Audits</h1>
+    <p>Final drafts of the nine forms to build in CrunchTime. Each form has one focus, and no question appears in two forms. Everything stays as written unless someone asks for a change.</p>
     <ul class="how">
-      <li><b class="k">Keep</b>The question stays where it is.</li>
-      <li><b class="d">Delete</b>Take it out.</li>
-      <li><b class="m">Move</b>Pick the form it belongs in.</li>
+      <li><b class="d">Remove</b>Take the question out.</li>
+      <li><b class="m">Move</b>It belongs in a different form.</li>
       <li><b class="c">Comment</b>Reword it, change the answer type, or anything else.</li>
     </ul>
   </div>
   <div>
     <div class="prog" id="prog"></div>
-    <div class="legend"><span><i style="background:var(--green)"></i>Keep</span><span><i style="background:var(--red)"></i>Delete</span><span><i style="background:var(--blue)"></i>Move</span><span><i style="background:var(--line)"></i>Not reviewed</span></div>
+    <div class="legend"><span><i style="background:var(--red)"></i>Remove requested</span><span><i style="background:var(--blue)"></i>Move requested</span><span><i style="background:var(--amber)"></i>Comment</span></div>
   </div>
 </section>
 
@@ -131,6 +128,11 @@ nav em{font-style:normal;color:var(--mute)}
 .om .d{color:var(--red)}.om .m{color:var(--blue)}.om .k{color:var(--green)}
 .empty{padding:40px 0;color:var(--mute);font-size:18px}
 .foot{color:var(--mute);font-size:13px;padding-bottom:40px}
+.fh .focus{font-size:16px;opacity:1;margin-top:6px}
+.rem{border-top:1px solid var(--line);padding:10px 18px;font-size:14px;color:var(--mute)}
+.rem summary{cursor:pointer;min-height:32px}
+.rem ul{margin:6px 0 0;padding-left:18px}
+.rem span{color:var(--ink)}
 .foot button{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer;font-size:14px;margin-right:8px}
 </style>
 <div class="wrap main">
@@ -140,7 +142,7 @@ nav em{font-style:normal;color:var(--mute)}
 <div class="wrap foot">
   <p><button type="button" id="copy">Copy all marks</button><span id="copied"></span></p>
   <p id="mode"></p>
-  <p>Questions merged Dec 29, 2026 from Bert's 14 forms and our CrunchTime forms. "Possible duplicate" and "Also in" are found by similar wording, so check before deleting either one.</p>
+  <p>Drafted Dec 29, 2026. Each form lists the repeats that were folded into another form at its end.</p>
 </div>
 
 <script>
@@ -180,9 +182,8 @@ function qhtml(f,r){
   const k=r.k==='#'?'num':r.k;
   const att=[...new Set(r.att||[])].map(a=>`<span class="att"><svg viewBox="0 0 24 24">${IC[a]}</svg>${a==='p'?'Photo':'Notes box'}</span>`).join('');
   const tags=(r.req?'<span class="tag">Required</span>':'')+(r.flag?`<span class="tag warn">${esc(r.flag)}</span>`:'')
-    +(r.dup?`<span class="tag warn">Possible duplicate of ${r.dup.map(d=>`<a href="#${d}">${esc((Q[d]?.q||d).slice(0,60))}${(Q[d]?.q||'').length>60?'…':''}</a>`).join(', ')}</span>`:'')
-    +(r.also?`<span class="tag">Also in ${r.also.map(s=>`<a href="#f-${s}">${esc(formName(s))}</a>`).join(', ')}</span>`:'');
-  const others=marksFor(r.id).filter(([u])=>u!==me).map(([u,o])=>`<div class="om"><b>${esc(names[u]||'Someone')}</b>: ${o.a==='delete'?'<span class="d">Delete</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
+;
+  const others=marksFor(r.id).filter(([u])=>u!==me).map(([u,o])=>`<div class="om"><b>${esc(names[u]||'Someone')}</b>: ${o.a==='delete'?'<span class="d">Remove</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
   return `<div class="q k-${k}${m.a==='delete'?' is-delete':''}" id="${r.id}" data-id="${r.id}" data-f="${f.slug}">
   <span class="ic" title="${KN[r.k]}"><svg viewBox="0 0 24 24">${IC[r.k]}</svg></span>
   <div><div class="qt">${hl(r.q)}</div>
@@ -190,8 +191,7 @@ function qhtml(f,r){
   ${r.ans?`<div class="ans"><b>Answer:</b> ${hl(r.ans)}${r.note?` <span>${esc(r.note)}</span>`:''}</div>`:''}
   ${(att||tags)?`<div class="sub">${att}${tags}</div>`:''}
   <div class="ctl">
-    <button type="button" class="bk" data-a="keep" aria-pressed="${m.a==='keep'}">Keep</button>
-    <button type="button" class="bd" data-a="delete" aria-pressed="${m.a==='delete'}">Delete</button>
+    <button type="button" class="bd" data-a="delete" aria-pressed="${m.a==='delete'}">Remove</button>
     <select aria-label="Move this question to another form" class="${m.a==='move'?'on':''}">${moveOpts(f.slug,m.a==='move'?m.to:'')}</select>
     <button type="button" class="bc" data-a="note" aria-pressed="${!!m.n}">${m.n?'Edit comment':'Comment'}</button>
     ${m.n?'':''}<textarea aria-label="Comment" placeholder="Reword, change the answer type, merge with another question…" ${m.n?'':'hidden'}>${esc(m.n||'')}</textarea>
@@ -204,12 +204,10 @@ function pass(r){
   if(term&&!(r.q.toLowerCase().includes(term)||(r.opt||'').toLowerCase().includes(term)||(r.ans||'').toLowerCase().includes(term)))return false;
   const ms=marksFor(r.id).map(x=>x[1]);
   switch(flt){
-    case 'todo':return !Mine[r.id]?.a;
     case 'marked':return ms.length>0;
     case 'delete':return ms.some(m=>m.a==='delete');
     case 'move':return ms.some(m=>m.a==='move');
     case 'note':return ms.some(m=>m.n);
-    case 'dup':return !!r.dup;
   }
   return true;
 }
@@ -221,13 +219,14 @@ function render(){
       const rows=s.q.filter(pass);
       if(!rows.length)continue;
       n+=rows.length;
-      body+=`<div class="sec"><span>${esc(s.t)}</span>${s.n?'<small>Ends with a notes and photos box</small>':''}</div>`+rows.map(r=>qhtml(f,r)).join('');
+      body+=`<div class="sec"><span>${esc(s.t)}</span><small>${rows.length}</small></div>`+rows.map(r=>qhtml(f,r)).join('');
     }
     nc[f.slug]=n;
     if(!n)continue;
     tq+=n;tf++;
     const total=f.secs.reduce((a,s)=>a+s.q.length,0);
-    html+=`<article class="form" id="f-${f.slug}"><div class="fh"><h2>${esc(f.name)}</h2><p>${total} questions${f.info.length?' · starts with '+esc(f.info.map(x=>/email/i.test(x)?'Emails to send it to':x).join(', ')):''}</p></div>${body}</article>`;
+    const rem=(!term&&flt==='all'&&f.removed?.length)?`<details class="rem"><summary>${f.removed.length} repeat${f.removed.length===1?'':'s'} folded into other questions</summary><ul>${f.removed.map(([q,to])=>`<li>${esc(q)} <span>→ ${esc(to)}</span></li>`).join('')}</ul></details>`:'';
+    html+=`<article class="form" id="f-${f.slug}"><div class="fh"><h2>${esc(f.name)}</h2><p class="focus">${esc(f.focus)}</p><p>${total} questions · header: ${esc(f.info.join(', '))}</p></div>${body}${rem}</article>`;
   }
   $('list').innerHTML=html||'<p class="empty">No questions match.</p>';
   $('count').textContent=`${tq} question${tq===1?'':'s'} in ${tf} form${tf===1?'':'s'}`;
@@ -235,11 +234,12 @@ function render(){
   prog();
 }
 function prog(){
+  const mx=Math.max(...F.map(f=>f.secs.reduce((a,s)=>a+s.q.length,0)));
   $('prog').innerHTML=F.map(f=>{
-    const ids=f.secs.flatMap(s=>s.q.map(r=>r.id));const c={keep:0,delete:0,move:0};
-    for(const id of ids){const ms=marksFor(id).map(x=>x[1]);const a=ms.find(m=>m.a==='delete')?'delete':ms.find(m=>m.a==='move')?'move':ms.find(m=>m.a==='keep')?'keep':'';if(a)c[a]++}
-    const t=ids.length,done=c.keep+c.delete+c.move;
-    return `<a class="prow" href="#f-${f.slug}"><span>${esc(f.name.replace('**DPM - ',''))}</span><div class="trk" role="img" aria-label="${done} of ${t} reviewed"><i style="width:${c.keep/t*100}%;background:var(--green)"></i><i style="width:${c.delete/t*100}%;background:var(--red)"></i><i style="width:${c.move/t*100}%;background:var(--blue)"></i></div><em>${done}/${t}</em></a>`;
+    const ids=f.secs.flatMap(s=>s.q.map(r=>r.id));const c={delete:0,move:0,note:0};
+    for(const id of ids){const ms=marksFor(id).map(x=>x[1]);if(ms.some(m=>m.a==='delete'))c.delete++;else if(ms.some(m=>m.a==='move'))c.move++;else if(ms.some(m=>m.n))c.note++}
+    const t=ids.length,ch=c.delete+c.move+c.note;
+    return `<a class="prow" href="#f-${f.slug}"><span>${esc(f.name.replace('**DPM - ',''))}</span><div class="trk" style="width:${t/mx*100}%" role="img" aria-label="${t} questions, ${ch} with change requests"><i style="width:${c.delete/t*100}%;background:var(--red)"></i><i style="width:${c.move/t*100}%;background:var(--blue)"></i><i style="width:${c.note/t*100}%;background:var(--amber)"></i></div><em>${t} q${ch?' · '+ch+' asks':''}</em></a>`;
   }).join('');
 }
 function patch(id){
@@ -275,7 +275,7 @@ $('list').addEventListener('focusout',async e=>{
 let tm;$('q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{term=e.target.value.trim().toLowerCase();render()},140)});
 document.querySelectorAll('#flt .chip').forEach(b=>b.addEventListener('click',()=>{flt=b.dataset.v;document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
 $('copy').addEventListener('click',async()=>{
-  const lines=['Form\tQuestion\tWho\tMark\tMove to\tComment'];
+  const lines=['Form\tQuestion\tWho\tRequest\tMove to\tComment'];
   for(const f of F)for(const s of f.secs)for(const r of s.q)for(const [u,m] of marksFor(r.id))
     lines.push([f.name,r.q,names[u]||(u===me?'Me':'Someone'),m.a,m.to?formName(m.to):'',m.n||''].map(x=>String(x).replace(/\s+/g,' ')).join('\t'));
   try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent=` Copied ${lines.length-1} marks. Paste into Excel, Teams or an email.`}catch{$('copied').textContent=' Copy did not work in this browser.'}
