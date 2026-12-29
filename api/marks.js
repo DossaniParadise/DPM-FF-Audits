@@ -34,7 +34,7 @@ export default async function handler(req, res) {
       for (const row of rows.filter(Boolean)) {
         const { k, d } = row;
         const id = k === me ? 'me' : admin ? k : 'r' + (++i);
-        all[id] = { who: (admin || k === me) ? d.name : null, m: d.m || {} };
+        all[id] = { who: (admin || k === me) ? d.name : null, m: d.m || {}, ...(admin ? { log: d.log || [] } : {}) };
       }
       return res.status(200).json({ admin, all });
     }
@@ -43,11 +43,23 @@ export default async function handler(req, res) {
       const k = key(body.name);
       if (!k) return res.status(400).json({ error: 'Enter a name.' });
       const m = body.m && typeof body.m === 'object' && !Array.isArray(body.m) ? body.m : {};
-      const text = JSON.stringify({ name: String(body.name).trim().slice(0, 40), m });
-      if (text.length > 300000) return res.status(413).json({ error: 'Too large.' });
       const ts = Date.now();
+      const mine = await allBlobs(`marks/${k}/`);
+      const tsOf = b => parseInt(b.pathname.split('/')[2], 10);
+      const last = mine.sort((a, b) => tsOf(b) - tsOf(a))[0];
+      let prev = { m: {}, log: [] };
+      if (last) { try { prev = await (await fetch(last.url, { cache: 'no-store' })).json(); } catch {} }
+      // Every change to a question is kept, so the admin can see each flip.
+      const log = Array.isArray(prev.log) ? prev.log : [];
+      const pm = prev.m || {};
+      const same = (x, y) => (x?.a || '') === (y?.a || '') && (x?.to || '') === (y?.to || '') && (x?.n || '') === (y?.n || '');
+      for (const id of new Set([...Object.keys(pm), ...Object.keys(m)])) {
+        if (!same(pm[id], m[id])) log.push({ t: ts, id, a: m[id]?.a || '', to: m[id]?.to || '', n: m[id]?.n || '' });
+      }
+      const text = JSON.stringify({ name: String(body.name).trim().slice(0, 40), m, log: log.slice(-5000) });
+      if (text.length > 2000000) return res.status(413).json({ error: 'Too large.' });
       await put(`marks/${k}/${ts}.json`, text, { access: 'public', contentType: 'application/json', addRandomSuffix: false, cacheControlMaxAge: 60 });
-      const old = (await allBlobs(`marks/${k}/`)).filter(b => parseInt(b.pathname.split('/')[2], 10) < ts).map(b => b.url);
+      const old = mine.filter(b => tsOf(b) < ts).map(b => b.url);
       if (old.length) await del(old);
       return res.status(200).json({ ok: true });
     }

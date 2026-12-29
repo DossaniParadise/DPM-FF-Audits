@@ -145,6 +145,41 @@ nav em{font-style:normal;color:var(--mute)}
 .others{margin-top:8px;display:grid;gap:4px}
 .om{font-size:16px;padding:4px 10px;border-radius:8px;background:var(--soft)}
 .om b{font-weight:600}
+.q.has-d{box-shadow:inset 6px 0 var(--red)}.q.has-m{box-shadow:inset 6px 0 var(--blue)}.q.has-n{box-shadow:inset 6px 0 var(--amber)}
+.hist{font-size:15px;padding:4px 10px;border-radius:8px;border:1px dashed var(--line);color:var(--mute)}
+.hist b{color:var(--ink)}.hist .d{color:var(--red)}.hist .m{color:var(--blue)}.hist .k{color:var(--green)}.hist small{font-size:13px}
+@media(max-width:640px){
+  .top{padding-top:8px;padding-bottom:6px}
+  #q{flex-basis:100%;font-size:18px;min-height:46px}
+  #who{font-size:15px}
+  .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-top:6px;padding-bottom:2px}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;font-size:16px;min-height:40px;padding:4px 13px}
+  #count{display:none}
+  .hero{padding-top:16px;gap:16px}
+  .hero h1{font-size:30px}
+  .how{font-size:16px}
+  .prow span{font-size:15px}
+  .main{padding-top:8px}
+  .wrap{padding-left:12px;padding-right:12px}
+  .form{margin-left:-4px;margin-right:-4px;border-radius:10px}
+  .fh{padding:9px 13px}
+  .fh h2{font-size:20px}
+  .fh .focus{font-size:15px;margin-top:2px}
+  .fh p:not(.focus){display:none}
+  .sec{padding:9px 13px;font-size:17px}
+  .q{grid-template-columns:1.7em minmax(0,1fr);padding:14px 13px 14px 10px;gap:8px}
+  .q .ic{display:none}
+  .qn{font-size:18px}
+  .qt{font-size:19px}
+  .ans{font-size:17px}
+  .ctl{gap:8px}
+  .ctl select{order:3;flex:1 1 100%;min-height:48px}
+  .ctl .bc{margin-left:auto}
+  .ctl textarea{order:4}.ctl .saved{order:5}
+  .ctl button{min-height:48px}
+  .rem{padding:12px 13px}
+}
 .om .d{color:var(--red)}.om .m{color:var(--blue)}.om .k{color:var(--green)}
 .empty{padding:40px 0;color:var(--mute);font-size:20px}
 .foot{color:var(--mute);font-size:15px;padding-bottom:40px}
@@ -168,7 +203,7 @@ nav em{font-style:normal;color:var(--mute)}
   <main id="list"><p class="empty">Loading the questions…</p></main>
 </div>
 <div class="wrap foot">
-  <p><button type="button" id="copy">Copy all suggestions</button><span id="copied"></span></p>
+  <p hidden><button type="button" id="copy">Copy all suggestions</button><span id="copied"></span></p>
   <p id="mode"></p>
   <p>Drafted Dec 29, 2026. Each form lists the repeats that were folded into another form at its end.</p>
 </div>
@@ -195,7 +230,7 @@ function post(){
 async function save(id,m){
   const clean=m&&(m.a||m.n)?{a:m.a||'',to:m.to||'',n:m.n||'',t:Date.now()}:null;
   if(clean)Mine[id]=clean;else delete Mine[id];
-  All.me={who:myName,m:Mine};
+  All.me={...(All.me||{}),who:myName,m:Mine};
   return post();
 }
 async function pull(first){
@@ -207,7 +242,7 @@ async function pull(first){
   All=d.all||{};
   if(first){Mine={...(All.me?.m||{})};
     const local=lsLoad();if(!Object.keys(Mine).length&&Object.keys(local).length){Mine=local;await post()}}
-  All.me={who:myName,m:Mine};
+  All.me={...(All.me||{}),who:myName,m:Mine};
   if(JSON.stringify(All)===before&&!first)return;
   if(typing){prog();for(const id of Object.keys(Q))if(!document.getElementById(id)?.contains(document.activeElement))patch(id)}else render();
 }
@@ -228,7 +263,11 @@ function qhtml(f,r){
   const tags=(r.req?'<span class="tag">Required</span>':'')+(r.flag?`<span class="tag warn">${esc(r.flag)}</span>`:'')
 ;
   const others=marksFor(r.id).filter(([u])=>u!=='me').map(([u,o])=>`<div class="om"><b>${esc(All[u]?.who||'Another reviewer')}</b>: ${o.a==='delete'?'<span class="d">Remove</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
-  return `<div class="q k-${k}${m.a==='delete'?' is-delete':''}" id="${r.id}" data-id="${r.id}" data-f="${f.slug}">
+  const ms=marksFor(r.id).map(x=>x[1]);
+  const st=ms.some(x=>x.a==='delete')?' has-d':ms.some(x=>x.a==='move')?' has-m':ms.some(x=>x.n)?' has-n':'';
+  const hist=admin?Object.entries(All).map(([u,d])=>{const ev=(d.log||[]).filter(e=>e.id===r.id);if(ev.length<2)return '';
+    return `<div class="hist"><b>${esc(d.who||'?')}</b> history: ${ev.map(e=>`<span class="${e.a==='delete'?'d':e.a==='move'?'m':'k'}">${e.a==='delete'?'Remove':e.a==='move'?'Move to '+esc(formName(e.to)):'Keep'}${e.n?' “'+esc(e.n)+'”':''}</span> <small>${when(e.t)}</small>`).join(' → ')}</div>`}).join(''):'';
+  return `<div class="q k-${k}${m.a==='delete'?' is-delete':''}${st}" id="${r.id}" data-id="${r.id}" data-f="${f.slug}">
   <span class="qn">${r.no}.</span>
   <span class="ic" title="${KN[r.k]}"><svg viewBox="0 0 24 24">${IC[r.k]}</svg></span>
   <div><div class="qt">${hl(r.q)}</div>
@@ -242,8 +281,9 @@ function qhtml(f,r){
     ${m.n?'':''}<textarea aria-label="Comment" placeholder="Reword, change the answer type, merge with another question…" ${m.n?'':'hidden'}>${esc(m.n||'')}</textarea>
     <span class="saved"></span>
   </div>
-  ${others?`<div class="others">${others}</div>`:''}</div></div>`;
+  ${others||hist?`<div class="others">${others}${hist}</div>`:''}</div></div>`;
 }
+function when(t){try{return new Date(t).toLocaleString([], {month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'})}catch{return ''}}
 function hl(t){const e=esc(t);if(!term)return e;const r=new RegExp('('+term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig');return e.replace(r,'<mark>$1</mark>')}
 function pass(r){
   if(term&&!(r.q.toLowerCase().includes(term)||(r.opt||'').toLowerCase().includes(term)||(r.ans||'').toLowerCase().includes(term)))return false;
@@ -315,7 +355,7 @@ $('list').addEventListener('focusout',async e=>{
   const v=e.target.value.trim();if(v===(cur.n||''))return;
   cur.n=v;const ok=await save(id,cur);
   const s=q.querySelector('.saved');if(s)s.textContent=ok?'Saved':'';
-  setTimeout(()=>patch(id),900);
+  prog();setTimeout(()=>patch(id),900);
 });
 let tm;$('q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{term=e.target.value.trim().toLowerCase();render()},140)});
 document.querySelectorAll('#flt .chip').forEach(b=>b.addEventListener('click',()=>{flt=b.dataset.v;document.querySelectorAll('#flt .chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()}));
@@ -344,15 +384,16 @@ async function start(n){
   myName=n;
   $('who').innerHTML=`Suggesting as <b>${esc(n)}</b> · <button type="button" id="chg">Not you?</button>`;
   status('Loading everyone’s suggestions…');
-  try{await pull(true);status(admin?'Admin view: you can see who made each suggestion.':'Your suggestions save as you go. Others’ suggestions show without names.');
+  try{await pull(true);if(!location.hash)window.scrollTo(0,0);$('copy').parentElement.hidden=!admin;status(admin?'Admin view: you can see who made each suggestion.':'Your suggestions save as you go. Others’ suggestions show without names.');
     setInterval(()=>pull(false).catch(()=>{}),15000);
   }catch{status('');$('list').insertAdjacentHTML('afterbegin',`<p class="empty">Suggestions can’t be saved from this copy. Open <a href="${SHARED}">${SHARED}</a> to make suggestions.</p>`)}
 }
 
 /* ---- boot ---- */
+if('scrollRestoration' in history)history.scrollRestoration='manual';
 fetch('forms.json').then(r=>r.json()).then(d=>{
   F=d;for(const f of F){let n=0;for(const s of f.secs)for(const r of s.q){Q[r.id]=r;r.no=++n}}
-  render();
+  render();window.scrollTo(0,0);
   if(location.hash){const el=document.getElementById(location.hash.slice(1));el&&el.scrollIntoView()}
   let n='';try{n=localStorage.getItem(LS+'.name')||''}catch{}
   n?start(n):showGate();
