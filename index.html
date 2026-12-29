@@ -37,7 +37,7 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
 <header class="top"><div class="wrap">
   <div class="bar">
     <input id="q" type="search" placeholder="Search every question" aria-label="Search all questions" autocomplete="off">
-    <span id="who">Loading reviewer…</span>
+    <span id="who"></span>
   </div>
   <div class="chips" id="flt">
     <button class="chip" data-v="all" aria-pressed="true" type="button">All</button>
@@ -70,9 +70,9 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
 <section class="wrap hero">
   <div>
     <h1>DPM FF Audits</h1>
-    <p>Final drafts of the nine forms to build in CrunchTime. Each form has one focus, and no question appears in two forms. Everything stays as written unless someone asks for a change.</p>
+    <p>Final drafts of the nine forms to build in CrunchTime. Each form has one focus, and no question appears in two forms. Everything stays as written unless someone asks for a change. Your suggestions save as you go.</p>
     <ul class="how">
-      <li><b class="d">Remove</b>Take the question out.</li>
+      <li><b class="d">Keep / Remove</b>Every question starts on Keep. Flip the switch to take it out.</li>
       <li><b class="m">Move</b>It belongs in a different form.</li>
       <li><b class="c">Comment</b>Reword it, change the answer type, or anything else.</li>
     </ul>
@@ -118,7 +118,26 @@ nav em{font-style:normal;color:var(--mute)}
 .ctl button,.ctl select{min-height:44px;padding:4px 15px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:17px}
 .ctl select{max-width:100%}
 .ctl button[aria-pressed=true].bk{background:var(--green);color:#fff;border-color:var(--green)}
-.ctl button[aria-pressed=true].bd{background:var(--red);color:#fff;border-color:var(--red)}
+.ctl button.sw{display:inline-flex;align-items:center;gap:9px;padding:4px 14px 4px 8px;font-weight:600}
+.sw .trk{width:46px;height:26px;border-radius:99px;background:var(--green);position:relative;flex:none;transition:background .15s}
+.sw .knob{position:absolute;top:3px;left:23px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0004;transition:left .15s}
+.sw .lbl{color:var(--green);min-width:4.2em;text-align:left}
+.sw[aria-checked=false]{border-color:var(--red)}
+.sw[aria-checked=false] .trk{background:var(--red)}
+.sw[aria-checked=false] .knob{left:3px}
+.sw[aria-checked=false] .lbl{color:var(--red)}
+#who button{font:inherit;font-size:16px;background:none;border:0;padding:6px 2px;color:var(--blue);text-decoration:underline;cursor:pointer}
+#who b{color:var(--ink)}
+.gated{overflow:hidden}
+#gate{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px}
+#gate[hidden]{display:none}
+#gate form{max-width:520px;width:100%}
+#gate h1{font-size:clamp(30px,5vw,42px);line-height:1.2;margin:0 0 12px}
+#gate p{font-size:20px;color:var(--mute);margin:0 0 22px}
+#gate label{display:block;font-size:20px;font-weight:600;margin-bottom:8px}
+#gate input{width:100%;font-size:24px;min-height:58px;padding:8px 16px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);box-sizing:border-box}
+#gate button{margin-top:16px;width:100%;min-height:58px;font-size:22px;font-weight:600;border:0;border-radius:12px;background:var(--ink);color:var(--bg);cursor:pointer}
+#gerr{color:var(--red);font-size:18px;min-height:1.5em;margin:8px 0 0}
 .ctl select.on{background:var(--blue);color:#fff;border-color:var(--blue)}
 .ctl button.bc[aria-pressed=true]{background:var(--amberbg);border-color:var(--amber)}
 .ctl textarea{flex:1 1 100%;min-height:80px;font-size:18px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
@@ -136,12 +155,20 @@ nav em{font-style:normal;color:var(--mute)}
 .rem span{color:var(--ink)}
 .foot button{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer;font-size:16px;margin-right:8px}
 </style>
+<section id="gate" hidden aria-labelledby="gt"><form id="gform" novalidate>
+  <h1 id="gt">You’ve been invited to make suggestions for 9 DPM Audits</h1>
+  <p>Flip a question’s switch to Remove, move it to another form, or leave a comment. Everything saves as you go.</p>
+  <label for="gname">Please enter your first name</label>
+  <input id="gname" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40">
+  <p id="gerr" role="alert"></p>
+  <button type="submit">Start</button>
+</form></section>
 <div class="wrap main">
   <nav id="nav" aria-label="Forms"></nav>
   <main id="list"><p class="empty">Loading the questions…</p></main>
 </div>
 <div class="wrap foot">
-  <p><button type="button" id="copy">Copy all marks</button><span id="copied"></span></p>
+  <p><button type="button" id="copy">Copy all suggestions</button><span id="copied"></span></p>
   <p id="mode"></p>
   <p>Drafted Dec 29, 2026. Each form lists the repeats that were folded into another form at its end.</p>
 </div>
@@ -152,21 +179,37 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const IC={c:'<path d="m4 12 5 5L20 6"/>',p:'<rect x="3" y="6" width="18" height="13" rx="2"/><circle cx="12" cy="12.5" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/>',t:'<path d="M4 6h16M4 11h16M4 16h10"/>',s:'<path d="M5 19V11M12 19V5M19 19v-6"/>','#':'<path d="M9 4 7 20M17 4l-2 16M4 9h16M3 15h16"/>',m:'<circle cx="7" cy="8" r="2"/><circle cx="7" cy="16" r="2"/><path d="M12 8h8M12 16h8"/>',n:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>'};
 const KN={c:'Yes/No',p:'Photo',t:'Text',s:'Score',m:'Multiple choice','#':'Number',n:'Instruction'};
 const $=id=>document.getElementById(id);
-let F=[],Q={},db=null,user=null,me=null,names={},All={},Mine={},flt='all',term='';
+let F=[],Q={},All={},Mine={},flt='all',term='';
 const LS='dpmffaudits.marks.v1';
 
-/* ---- storage: shared on claude.ai, this browser elsewhere ---- */
+/* ---- storage: one shared list on the DPM server ---- */
+const API=/vercel\.app$|^localhost$/.test(location.hostname)?'/api/marks':'https://dpm-ff-audits.vercel.app/api/marks';
+const SHARED='https://dpm-ff-audits.vercel.app/';
+let admin=false,queue=Promise.resolve();
 function lsLoad(){try{return JSON.parse(localStorage.getItem(LS)||'{}')}catch{return {}}}
-function lsSave(){try{localStorage.setItem(LS,JSON.stringify(Mine))}catch{}}
+function post(){
+  const body=JSON.stringify({name:myName,m:Mine});
+  queue=queue.then(()=>fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body}).then(r=>{if(!r.ok)throw 0;status('All your suggestions are saved.');return true}).catch(()=>{status('That suggestion did not save. Check your connection and try again.');return false}));
+  return queue;
+}
 async function save(id,m){
   const clean=m&&(m.a||m.n)?{a:m.a||'',to:m.to||'',n:m.n||'',t:Date.now()}:null;
   if(clean)Mine[id]=clean;else delete Mine[id];
-  if(me)All[me]={...(All[me]||{}),m:{...Mine}};
-  if(db&&me){
-    const ref=db.doc('marks/'+me);
-    try{await ref.set({m:Mine});return true}catch(e){status('Could not save that mark. Check you have Contributor access, then try again.');return false}
-  }
-  lsSave();return true;
+  All.me={who:myName,m:Mine};
+  return post();
+}
+async function pull(first){
+  const r=await fetch(API+'?name='+encodeURIComponent(myName),{cache:'no-store'});
+  if(!r.ok)throw 0;
+  const d=await r.json();admin=!!d.admin;
+  const typing=document.activeElement?.tagName==='TEXTAREA';
+  const before=JSON.stringify(All);
+  All=d.all||{};
+  if(first){Mine={...(All.me?.m||{})};
+    const local=lsLoad();if(!Object.keys(Mine).length&&Object.keys(local).length){Mine=local;await post()}}
+  All.me={who:myName,m:Mine};
+  if(JSON.stringify(All)===before&&!first)return;
+  if(typing){prog();for(const id of Object.keys(Q))if(!document.getElementById(id)?.contains(document.activeElement))patch(id)}else render();
 }
 function status(t){$('mode').textContent=t}
 
@@ -184,7 +227,7 @@ function qhtml(f,r){
   const att=[...new Set(r.att||[])].map(a=>`<span class="att"><svg viewBox="0 0 24 24">${IC[a]}</svg>${a==='p'?'Photo':'Notes box'}</span>`).join('');
   const tags=(r.req?'<span class="tag">Required</span>':'')+(r.flag?`<span class="tag warn">${esc(r.flag)}</span>`:'')
 ;
-  const others=marksFor(r.id).filter(([u])=>u!==me).map(([u,o])=>`<div class="om"><b>${esc(names[u]||'Someone')}</b>: ${o.a==='delete'?'<span class="d">Remove</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
+  const others=marksFor(r.id).filter(([u])=>u!=='me').map(([u,o])=>`<div class="om"><b>${esc(All[u]?.who||'Another reviewer')}</b>: ${o.a==='delete'?'<span class="d">Remove</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
   return `<div class="q k-${k}${m.a==='delete'?' is-delete':''}" id="${r.id}" data-id="${r.id}" data-f="${f.slug}">
   <span class="qn">${r.no}.</span>
   <span class="ic" title="${KN[r.k]}"><svg viewBox="0 0 24 24">${IC[r.k]}</svg></span>
@@ -193,7 +236,7 @@ function qhtml(f,r){
   ${r.ans?`<div class="ans"><b>Answer:</b> ${hl(r.ans)}${r.note?` <span>${esc(r.note)}</span>`:''}</div>`:''}
   ${(att||tags)?`<div class="sub">${att}${tags}</div>`:''}
   <div class="ctl">
-    <button type="button" class="bd" data-a="delete" aria-pressed="${m.a==='delete'}">Remove</button>
+    <button type="button" class="sw" data-a="delete" role="switch" aria-checked="${m.a!=='delete'}" aria-label="Keep this question"><span class="trk"><span class="knob"></span></span><span class="lbl">${m.a==='delete'?'Remove':'Keep'}</span></button>
     <select aria-label="Move this question to another form" class="${m.a==='move'?'on':''}">${moveOpts(f.slug,m.a==='move'?m.to:'')}</select>
     <button type="button" class="bc" data-a="note" aria-pressed="${!!m.n}">${m.n?'Edit comment':'Comment'}</button>
     ${m.n?'':''}<textarea aria-label="Comment" placeholder="Reword, change the answer type, merge with another question…" ${m.n?'':'hidden'}>${esc(m.n||'')}</textarea>
@@ -279,55 +322,41 @@ document.querySelectorAll('#flt .chip').forEach(b=>b.addEventListener('click',()
 $('copy').addEventListener('click',async()=>{
   const lines=['Form\tQuestion\tWho\tRequest\tMove to\tComment'];
   for(const f of F)for(const s of f.secs)for(const r of s.q)for(const [u,m] of marksFor(r.id))
-    lines.push([f.name,r.q,names[u]||(u===me?'Me':'Someone'),m.a,m.to?formName(m.to):'',m.n||''].map(x=>String(x).replace(/\s+/g,' ')).join('\t'));
-  try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent=` Copied ${lines.length-1} marks. Paste into Excel, Teams or an email.`}catch{$('copied').textContent=' Copy did not work in this browser.'}
+    lines.push([f.name,r.q,All[u]?.who||'Another reviewer',m.a,m.to?formName(m.to):'',m.n||''].map(x=>String(x).replace(/\s+/g,' ')).join('\t'));
+  try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent=` Copied ${lines.length-1} suggestions. Paste into Excel, Teams or an email.`}catch{$('copied').textContent=' Copy did not work in this browser.'}
 });
 
 /* ---- keep the form title bar just under the search bar ---- */
 const hdr=document.querySelector('.top');
 const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px'));ro.observe(hdr);
 
+/* ---- sign in by first name ---- */
+let myName='';
+function showGate(){$('gate').hidden=false;document.body.classList.add('gated');setTimeout(()=>$('gname').focus(),50)}
+$('gform').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('gname').value.trim();
+  if(!v){$('gerr').textContent='Please enter your first name.';return}
+  try{localStorage.setItem(LS+'.name',v)}catch{}
+  $('gate').hidden=true;document.body.classList.remove('gated');start(v);
+});
+$('who').addEventListener('click',e=>{if(e.target.closest('#chg')){try{localStorage.removeItem(LS+'.name')}catch{}location.reload()}});
+async function start(n){
+  myName=n;
+  $('who').innerHTML=`Suggesting as <b>${esc(n)}</b> · <button type="button" id="chg">Not you?</button>`;
+  status('Loading everyone’s suggestions…');
+  try{await pull(true);status(admin?'Admin view: you can see who made each suggestion.':'Your suggestions save as you go. Others’ suggestions show without names.');
+    setInterval(()=>pull(false).catch(()=>{}),15000);
+  }catch{status('');$('list').insertAdjacentHTML('afterbegin',`<p class="empty">Suggestions can’t be saved from this copy. Open <a href="${SHARED}">${SHARED}</a> to make suggestions.</p>`)}
+}
+
 /* ---- boot ---- */
 fetch('forms.json').then(r=>r.json()).then(d=>{
   F=d;for(const f of F){let n=0;for(const s of f.secs)for(const r of s.q){Q[r.id]=r;r.no=++n}}
-  Mine=lsLoad();All={local:{m:Mine}};me='local';names.local='You';
   render();
   if(location.hash){const el=document.getElementById(location.hash.slice(1));el&&el.scrollIntoView()}
-  connect();
+  let n='';try{n=localStorage.getItem(LS+'.name')||''}catch{}
+  n?start(n):showGate();
 }).catch(()=>{$('list').innerHTML='<p class="empty">The questions did not load. Reload the page.</p>'});
-
-function offline(){
-  $('who').innerHTML='Marks save in this browser only. Your name: <input id="nm" type="text" autocomplete="name">';
-  const nm=$('nm');try{nm.value=localStorage.getItem(LS+'.name')||''}catch{}
-  names.local=nm.value||'You';
-  nm.addEventListener('change',()=>{names.local=nm.value||'You';try{localStorage.setItem(LS+'.name',nm.value)}catch{}});
-  status('This copy saves marks in your browser. Use "Copy all marks" and send the list back.');
-}
-async function connect(){
-  if(!window.claude?.use){offline();return}
-  const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
-  if(!d||!u){offline();return}
-  const id=await u.id();
-  if(!id){offline();return}
-  db=d;user=u;
-  const local=Mine;me=id;Mine={};All={};
-  const p=await u.me();names[id]=p.name||'You';
-  $('who').textContent='Marking as '+(p.name||'you')+' · everyone sees your marks';
-  status('Marks are shared live with everyone who has this page.');
-  const t=setTimeout(()=>status('Shared marks can’t be reached yet. Your marks will show once they load.'),10000);
-  db.collection('marks').onSnapshot(async snap=>{
-    if(!snap.metadata.fromCache)clearTimeout(t);
-    const before=JSON.stringify(All);All={};
-    for(const doc of snap.docs){const v=doc.data();All[doc.id]={m:{...(v?.m||{})}}}
-    Mine={...(All[me]?.m||{})};
-    if(!snap.metadata.fromCache&&!Object.keys(Mine).length&&Object.keys(local).length){Mine={...local};All[me]={m:Mine};try{await db.doc('marks/'+me).set({m:Mine})}catch{}}
-    const ids=Object.keys(All).filter(x=>x!==me);
-    if(ids.length){const ps=await u.profiles(ids);for(const x of ids)names[x]=ps[x]?.name||'Someone'}
-    if(JSON.stringify(All)!==before){
-      if(document.activeElement?.tagName==='TEXTAREA'){prog();for(const id of Object.keys(Q))if(!document.getElementById(id)?.contains(document.activeElement))patch(id)}else render();
-    }
-  },()=>{clearTimeout(t);status('Shared marks stopped updating. Reload to see the latest.')});
-}
 }
 </script>
 </body>

@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "https://dossaniparadise.github.io/DPM-FF-Audits/index.html" },
+    { "source": "/forms.json", "destination": "https://dossaniparadise.github.io/DPM-FF-Audits/forms.json" }
+  ]
+}
