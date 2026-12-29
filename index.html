@@ -11,7 +11,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#e8eaf0);--mute:light-dark(#5b6170,#9aa1b1);--line:light-dark(#e3e5ea,#262b35);--soft:light-dark(#f4f5f7,#171b22);--blue:light-dark(#0b4f8a,#6fb3ff);--bluebg:light-dark(#e6eef7,#131f2e);--red:light-dark(#c1121f,#ff6b6b);--redbg:light-dark(#fbe9ea,#2a1517);--amber:light-dark(#8a5a00,#f3c15a);--amberbg:light-dark(#fff3d6,#2b2310);--green:light-dark(#1d6b3a,#6fd39a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html{scroll-padding-top:140px}
+html{scroll-padding-top:calc(var(--hh,140px) + 120px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow-x:clip}
 h1,h2,h3{font-weight:600;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -91,8 +91,8 @@ nav a:hover{background:var(--soft)}
 nav a.off{opacity:.35}
 nav em{font-style:normal;color:var(--mute)}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}nav{display:none}}
-.form{margin-bottom:30px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.fh{padding:16px 18px;background:var(--ink);color:var(--bg)}
+.form{margin-bottom:30px;border:1px solid var(--line);border-radius:12px;overflow:clip}
+.fh{padding:14px 18px;background:var(--ink);color:var(--bg);position:sticky;top:var(--hh,140px);z-index:3}
 .fh h2{font-size:clamp(21px,2.6vw,27px)}
 .fh p{margin:4px 0 0;font-size:14px;opacity:.8}
 .sec{padding:9px 18px;font-size:15px;font-weight:600;background:var(--soft);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -280,6 +280,10 @@ $('copy').addEventListener('click',async()=>{
     lines.push([f.name,r.q,names[u]||(u===me?'Me':'Someone'),m.a,m.to?formName(m.to):'',m.n||''].map(x=>String(x).replace(/\s+/g,' ')).join('\t'));
   try{await navigator.clipboard.writeText(lines.join('\n'));$('copied').textContent=` Copied ${lines.length-1} marks. Paste into Excel, Teams or an email.`}catch{$('copied').textContent=' Copy did not work in this browser.'}
 });
+
+/* ---- keep the form title bar just under the search bar ---- */
+const hdr=document.querySelector('.top');
+const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('--hh',hdr.offsetHeight+'px'));ro.observe(hdr);
 
 /* ---- boot ---- */
 fetch('forms.json').then(r=>r.json()).then(d=>{
