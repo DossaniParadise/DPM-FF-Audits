@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DPM FF Audits</title>
-<meta name="claude:search" content="Final drafts of ten restaurant audit forms, each with one focus, listed by section and searchable. Reviewers can ask to remove a question, move it to another form, or comment, and everyone's requests show beside the question. Looks like an annotated checklist with a card per form; a form review or change request board.">
+<meta name="claude:search" content="Final drafts of eleven restaurant audit forms, each with one focus, listed by section and searchable. Reviewers can ask to remove a question, move it to another form, or comment, and everyone's requests show beside the question. Looks like an annotated checklist with a card per form; a form review or change request board.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
 <style>
@@ -73,7 +73,7 @@ mark{background:var(--amberbg);color:inherit;border-radius:2px}
 <section class="wrap hero">
   <div>
     <h1>DPM FF Audits</h1>
-    <p>Final drafts of the ten forms to build in CrunchTime. Each form has one focus, and no question appears in two forms (the hourly Shallow Dive is a short version of the Deep Dive on purpose). Everything stays as written unless someone asks for a change. Your suggestions save as you go.</p>
+    <p>Final drafts of the eleven forms to build in CrunchTime. Each form has one focus, and no question appears in two forms (the hourly Shallow Dive and the Guest Lens practice visit repeat a few checks on purpose). Everything stays as written unless someone asks for a change. Your suggestions save as you go.</p>
     <ul class="how">
       <li><b class="d">Keep / Remove</b>Every question starts on Keep. Flip the switch to take it out.</li>
       <li><b class="m">Move</b>It belongs in a different form.</li>
@@ -113,6 +113,7 @@ nav em{font-style:normal;color:var(--mute)}
 .sub{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px;font-size:16px;color:var(--mute);align-items:center}
 .att{display:inline-flex;gap:4px;align-items:center;padding:1px 8px;border-radius:99px;background:var(--soft)}
 .tag{padding:1px 8px;border-radius:5px;background:var(--soft)}
+.tag.pts{background:var(--bluebg);color:var(--blue);font-weight:600}
 .tag.warn{background:var(--amberbg);color:var(--amber);font-weight:600}
 .sub a{color:inherit}
 .ans{margin-top:7px;font-size:18px}
@@ -197,7 +198,7 @@ nav em{font-style:normal;color:var(--mute)}
 .foot button{min-height:40px;padding:4px 14px;border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer;font-size:16px;margin-right:8px}
 </style>
 <section id="gate" hidden aria-labelledby="gt"><form id="gform" novalidate>
-  <h1 id="gt">You’ve been invited to make suggestions for 10 DPM Audits</h1>
+  <h1 id="gt">You’ve been invited to make suggestions for 11 DPM Audits</h1>
   <p>Flip a question’s switch to Remove, move it to another form, or leave a comment. Everything saves as you go.</p>
   <label for="gname">Please enter your first name</label>
   <input id="gname" type="text" autocomplete="given-name" autocapitalize="words" maxlength="40">
@@ -268,7 +269,7 @@ function qhtml(f,r){
   const m=Mine[r.id]||{};
   const k=r.k==='#'?'num':r.k;
   const att=[...new Set(r.att||[])].map(a=>`<span class="att"><svg viewBox="0 0 24 24">${IC[a]}</svg>${a==='p'?'Photo':'Notes box'}</span>`).join('');
-  const tags=(r.req?'<span class="tag">Required</span>':'')+(r.flag?`<span class="tag warn">${esc(r.flag)}</span>`:'')
+  const tags=(r.pts?`<span class="tag pts">${r.pts} point${r.pts>1?'s':''}</span>`:'')+(r.req?'<span class="tag">Required</span>':'')+(r.flag?`<span class="tag warn">${esc(r.flag)}</span>`:'')
 ;
   const others=marksFor(r.id).filter(([u])=>u!=='me').map(([u,o])=>`<div class="om"><b>${esc(All[u]?.who||'Another reviewer')}</b>: ${o.a==='delete'?'<span class="d">Remove</span>':o.a==='move'?`<span class="m">Move to ${esc(formName(o.to))}</span>`:o.a==='keep'?'<span class="k">Keep</span>':''}${o.n?` “${esc(o.n)}”`:''}</div>`).join('');
   const ms=marksFor(r.id).map(x=>x[1]);
