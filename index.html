@@ -406,7 +406,7 @@ async function start(n){
 
 /* ---- boot ---- */
 if('scrollRestoration' in history)history.scrollRestoration='manual';
-fetch('forms.json').then(r=>r.json()).then(d=>{
+fetch('forms.json?v='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(d=>{
   F=d;for(const f of F){let n=0;for(const s of f.secs)for(const r of s.q){Q[r.id]=r;r.no=++n}}
   render();window.scrollTo(0,0);
   if(location.hash){const el=document.getElementById(location.hash.slice(1));el&&el.scrollIntoView()}
